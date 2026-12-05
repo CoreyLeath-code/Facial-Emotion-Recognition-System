@@ -68,7 +68,33 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install --upgrade "setuptools>=83" && pip install -e ".[dev]"
       - run: bandit -c pyproject.toml -r src/api src/src
-      - run: pip-audit --skip-editable
+      - name: Audit Python dependencies with bounded network retries
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          audit_log="$(mktemp)"
+          trap 'rm -f "$audit_log"' EXIT
+
+          for attempt in 1 2 3; do
+            if pip-audit --skip-editable --timeout 60 >"$audit_log" 2>&1; then
+              cat "$audit_log"
+              exit 0
+            else
+              audit_status=$?
+            fi
+
+            cat "$audit_log"
+            # Retry only recognized network timeouts; vulnerability findings
+            # and other audit failures remain blocking.
+            if [ "$attempt" -eq 3 ] || ! grep -Eq '^requests\.exceptions\.(ReadTimeout|ConnectTimeout):' "$audit_log"; then
+              exit "$audit_status"
+            fi
+            delay=$((attempt * 15))
+            echo "::warning::Dependency audit network timeout; retrying in ${delay}s."
+            sleep "$delay"
+          done
+          exit 1
       - run: pip-licenses --format=json --output-file=licenses.json
       - uses: gitleaks/gitleaks-action@v3
         env:
