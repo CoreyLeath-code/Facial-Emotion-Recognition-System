@@ -7,3 +7,4 @@ The API treats images, filenames, content types, model files, environment variab
 Controls include bounded image validation, weights-only model loading, read-only artifacts/filesystem, non-root containers, dropped Linux capabilities, restricted CORS, dependency auditing, secret scanning, CodeQL, and SBOM generation. Before public deployment add authentication, authorization, TLS, rate limiting, request timeouts, retention controls, audit logs, and an incident-response owner.
 
 Raw images must not be logged. Obtain informed consent and define deletion periods. Facial-expression classification is not a reliable measurement of internal mental state and must not drive consequential decisions.
+
