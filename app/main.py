@@ -1,9 +1,12 @@
+import logging
+
 from fastapi import FastAPI, UploadFile, File
 from fastapi.responses import JSONResponse
 from keras.models import load_model
 import numpy as np
 import cv2
-import io
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Facial Emotion Recognition API")
 
@@ -35,8 +38,11 @@ async def predict_emotion(file: UploadFile = File(...)):
             "status": "success"
         })
 
-    except Exception as e:
+    except Exception:
+        # Exception messages can contain internal paths, model details or user data.
+        # Record the failure without logging potentially sensitive exception text.
+        logger.error("Emotion prediction failed")
         return JSONResponse({
-            "error": str(e),
+            "error": "Internal server error",
             "status": "failure"
         }, status_code=500)
